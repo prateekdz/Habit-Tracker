@@ -1,0 +1,17 @@
+{{- if .Values.ingress.enabled }}
+Ingress resources are configured for:
+{{- range .Values.ingress.hosts }}
+- {{ if $.Values.ingress.tls }}https{{ else }}http{{ end }}://{{ .host }}
+{{- end }}
+{{- else }}
+The application is exposed internally by the ClusterIP Service
+{{ include "my-java-app.fullname" . }} on port {{ .Values.service.port }}.
+
+To reach it locally, run:
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "my-java-app.fullname" . }} 8080:{{ .Values.service.port }}
+
+Then open http://127.0.0.1:8080.
+{{- end }}
+
+Sensitive values are not rendered in these notes. Existing Kubernetes Secrets
+referenced by this release must be created separately in the release namespace.

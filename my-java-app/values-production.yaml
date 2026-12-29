@@ -1,0 +1,53 @@
+# Example production overrides. Keep credentials in pre-created Kubernetes Secrets,
+# not in this file. This sample pins the image by digest.
+replicaCount: 2
+
+image:
+  repository: 035261964240.dkr.ecr.ap-south-1.amazonaws.com/my-java-app
+  digest: sha256:7e5e732e7bd2e2258d11dd88140200b588629b846fb3d3d48bb3ff3c5deb3187
+  tag: ""
+  pullPolicy: IfNotPresent
+
+configMap:
+  enabled: true
+  data:
+    SPRING_APPLICATION_NAME: habit-tracker
+    JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: false
+  # Enable only after setting real hostnames, an IngressClass, and an existing TLS Secret.
+  className: ""
+  hosts: []
+  tls: []
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: null
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+serviceAccount:
+  create: true
+  automountServiceAccountToken: false
+  annotations: {}
+
+existingSecrets: []
+# Add names of Secrets already created in the release namespace when the app needs them:
+# existingSecrets:
+#   - name: habit-tracker-runtime
+#     optional: false
