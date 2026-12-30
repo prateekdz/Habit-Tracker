@@ -130,3 +130,52 @@ kubectl get pods,service
 ```
 
 The deployment uses one replica because habit data is stored in memory. Persistence must be added before horizontal scaling.
+
+## Jenkins CI/CD
+
+The root `Jenkinsfile` builds and tests this application, sends analysis to
+SonarQube, waits for the Quality Gate before building or pushing an image, and
+then updates only `image.repository` and `image.tag` in a separate GitOps
+repository. Argo CD, not Jenkins, deploys the resulting GitOps commit. The
+pipeline does not run `kubectl` or Helm install/upgrade commands.
+
+### Jenkins prerequisites
+
+- Configure Jenkins tools named `jdk25` and `maven3`. **This project targets
+  Java 25 in `pom.xml`; Java 21 will not compile it.** The JDK used by the
+  Jenkins agent must be Java 25.
+- Configure the SonarQube server as `SonarQube`, with its token stored in
+  Jenkins credentials. Install the SonarQube Scanner for Jenkins plugin and
+  configure the server webhook to
+  `https://<jenkins-url>/sonarqube-webhook/` so `waitForQualityGate` can resume.
+- Install the Git, SSH Agent, Pipeline Maven Integration, and Workspace Cleanup
+  plugins. The job must have read access to this application repository.
+- Use a Linux build agent with Bash, Docker CLI and daemon access, AWS CLI,
+  Helm, and Mike Farah `yq` v4 available on `PATH`.
+- Prefer an IAM role on the Jenkins agent for ECR access. It needs permission to
+  describe/list and pull from the `my-java-app` repository, obtain an ECR
+  authorization token, and upload image layers/manifests. Create the ECR
+  repository in `ap-south-1` first and set image tag mutability to `IMMUTABLE`;
+  the pipeline fails closed if tags are mutable.
+- Create the Jenkins SSH private-key credential ID `gitops-ssh` with write
+  access to the GitOps repository. Configure the agent's SSH `known_hosts`;
+  do not put credentials in the repository URL.
+- Configure the job to load this `Jenkinsfile`. At build time set the
+  `GITOPS_REPO_URL` parameter to the GitOps repository's SSH URL. The default
+  chart path is `apps/my-java-app`; change the `GITOPS_CHART_PATH` parameter if
+  the actual repository uses another path. The chart must have
+  `values.yaml` keys `image.repository` and `image.tag`; the pipeline checks
+  these paths and verifies the rendered Deployment image before committing.
+- The current Argo CD Application manifest in this application repository points
+  at this repository's `my-java-app` chart directory. If Jenkins updates a
+  separate GitOps repository, configure Argo CD to watch that repository and
+  its chart path as well; this pipeline does not change or apply the Argo CD
+  Application.
+- The default Git commit identity is `Jenkins CI <jenkins@localhost>`. If your
+  Git hosting policy requires a verified identity, update
+  `GITOPS_COMMIT_AUTHOR_NAME` and `GITOPS_COMMIT_AUTHOR_EMAIL` in the Jenkinsfile.
+
+The pipeline uses the full 40-character application commit as the image tag and
+records the Jenkins build number as an OCI image label. If that immutable ECR
+tag already exists, the pipeline verifies its source-revision label and avoids
+a duplicate push. It also skips the GitOps commit when the values already match.
