@@ -36,14 +36,6 @@ pipeline {
         GITOPS_CREDENTIALS_ID = 'gitops-ssh'
         GITOPS_COMMIT_AUTHOR_NAME = 'Jenkins CI'
         GITOPS_COMMIT_AUTHOR_EMAIL = 'jenkins@localhost'
-        APP_COMMIT_SHA = ''
-        IMAGE_TAG = ''
-        IMAGE_REPOSITORY = ''
-        ECR_REGISTRY = ''
-        ECR_TAG_EXISTS = 'false'
-        GITOPS_VALUES_FILE = ''
-        GITOPS_CHANGE_REQUIRED = 'false'
-        GITOPS_COMMIT_CREATED = 'false'
     }
 
     stages {
@@ -187,6 +179,11 @@ unset SONAR_TOKEN
             steps {
                 sh '''#!/usr/bin/env bash
 set -euo pipefail
+: "${APP_COMMIT_SHA:?Checkout did not export APP_COMMIT_SHA}"
+if [[ ! "$APP_COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "APP_COMMIT_SHA must be a full 40-character Git commit SHA." >&2
+    exit 1
+fi
 docker build --pull \
     --label "org.opencontainers.image.revision=$APP_COMMIT_SHA" \
     --label "ci.jenkins.build-number=$BUILD_NUMBER" \
@@ -411,7 +408,7 @@ git commit -m "chore(gitops): deploy $IMAGE_TAG"
     post {
         always {
             script {
-                echo "Pipeline result: ${currentBuild.currentResult}; source commit: ${env.APP_COMMIT_SHA ?: 'unknown'}; image tag: ${env.IMAGE_TAG ?: 'not built'}; GitOps commit: ${env.GITOPS_COMMIT_CREATED}."
+                echo "Pipeline result: ${currentBuild.currentResult}; source commit: ${env.APP_COMMIT_SHA ?: 'unknown'}; image tag: ${env.IMAGE_TAG ?: 'not built'}; GitOps commit: ${env.GITOPS_COMMIT_CREATED ?: 'false'}."
             }
         }
         unsuccessful {
