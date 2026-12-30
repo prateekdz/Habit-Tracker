@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: my-java-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/prateekdz/Habit-Tracker.git
+    targetRevision: main
+    path: my-java-app
+    helm:
+      valueFiles:
+        - values-production.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: my-java-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
