@@ -51,13 +51,15 @@ pipeline {
             steps {
                 checkout scm
                 script {
-                    env.APP_COMMIT_SHA = sh(
+                    def appCommitSha = sh(
                         returnStdout: true,
                         script: 'git rev-parse --verify HEAD'
                     ).trim()
-                    if (!(env.APP_COMMIT_SHA ==~ /[0-9a-f]{40}/)) {
-                        error('Checkout did not produce a full Git commit SHA.')
+                    if (!(appCommitSha ==~ /[0-9a-f]{40}/)) {
+                        error("Checkout did not produce a full Git commit SHA (captured ${appCommitSha.length()} characters).")
                     }
+                    env.APP_COMMIT_SHA = appCommitSha
+                    echo "Checked out application commit ${appCommitSha}."
                 }
             }
         }
