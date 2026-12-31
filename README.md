@@ -390,14 +390,16 @@ the Quality Gate; Jenkins does.
 | --- | --- |
 | Maven | Java 25 `clean verify` passed in an isolated copy on 2026-12-31 against H2 and PostgreSQL 17.12: 20 tests, 0 failures/errors/skips; JaCoCo: 91.7% instruction, 73.5% branch, 91.0% line coverage |
 | Helm | `helm lint` and production `helm template` rendering passed during this README review; lint reports only the optional chart-icon recommendation |
-| GitHub Actions | CI #7 [passed](https://github.com/prateekdz/Habit-Tracker/actions/runs/52964806515) on the wrapper-fix branch; this run predates the current application changes, and Sonar was skipped because credentials were absent |
+| GitHub Actions | CI #8 failed because Linux could not execute `./mvnw` (`Permission denied`); the wrapper is now tracked executable (`100755`), and CI #9 [passed](https://github.com/prateekdz/Habit-Tracker/actions/runs/52987930000) on the current main commit |
 | Jenkins | The live Jenkins Declarative Pipeline linter accepted the updated Jenkinsfile; an updated release build has not been verified |
 | SonarQube | A saved Quality Gate screenshot shows `Passed`; no new analysis of the current worktree was verified |
 | Local container | Final candidate `habit-tracker:release-candidate-20261231` built and smoke-tested: health `UP`, API/CSRF HTTP 401, browser login redirect HTTP 302, UID 10001. Local Trivy: 0 critical/high, 37 medium, 5 low. It is not an ECR release |
 | Live application | Last checked healthy over HTTP; current deployment still used the previous image |
 
-`helm lint` reports only the optional chart-icon recommendation. CI #7 built and tested the Java 25 project and built the Docker image. It did
-not run Sonar, Jenkins, ECR publication, or a Kubernetes deployment.
+`helm lint` reports only the optional chart-icon recommendation. CI #9 verified
+the current main commit. It did not run Sonar, Jenkins, ECR publication, or a
+Kubernetes deployment. CI #7 was an earlier successful run on the wrapper-fix
+branch; it predates the current application changes.
 
 ### Image findings and release gate
 
@@ -423,6 +425,18 @@ capture time and do not prove that the currently checked-out source or a new
 image is deployed.
 
 <table>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="execution-screenshots/github-actions-ci-9-passed-2026-12-31.png">
+        <img src="execution-screenshots/github-actions-ci-9-passed-2026-12-31.png"
+             alt="GitHub Actions CI run 9 succeeded on main"
+             width="800">
+      </a><br>
+      <strong>GitHub Actions CI #9</strong><br>
+      Genuine capture of the successful verification run on the current main
+      commit. CI #8's wrapper permission failure is resolved.
+    </td>
+  </tr>
   <tr>
     <td colspan="2" align="center">
       <a href="execution-screenshots/github-actions-ci-7-passed-2026-12-31.png">
