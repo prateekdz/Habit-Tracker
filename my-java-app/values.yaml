@@ -1,29 +1,25 @@
 nameOverride: ""
 fullnameOverride: ""
 
-# Habit data is held in memory; do not scale beyond one replica without shared persistence.
-replicaCount: 1
+# Used only when autoscaling.enabled is false.
+replicaCount: 2
 revisionHistoryLimit: 5
 terminationGracePeriodSeconds: 30
-
 image:
   repository: 035261964240.dkr.ecr.ap-south-1.amazonaws.com/my-java-app
   # Prefer digest. A non-empty tag overrides the digest; otherwise the digest is used.
   digest: sha256:7e5e732e7bd2e2258d11dd88140200b588629b846fb3d3d48bb3ff3c5deb3187
-  tag: ""
+  tag: "d8d906e044deeb498f6dccdf8f85ad95f1013749"
   pullPolicy: IfNotPresent
   pullSecrets: []
-
 # The application reads PORT and defaults to 8080; the chart keeps both in sync.
 containerPort: 8080
-
 # Only non-sensitive settings belong here. Values are exposed as container environment variables.
 configMap:
   enabled: true
   data:
     SPRING_APPLICATION_NAME: habit-tracker
     JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
-
 # Each referenced Secret must already exist in the release namespace.
 # Every key in each Secret is imported as an environment variable.
 existingSecrets: []
@@ -34,20 +30,17 @@ existingSecrets: []
 
 # Additional non-sensitive environment variables.
 extraEnv: []
-
 serviceAccount:
   create: true
   name: ""
   annotations: {}
   automountServiceAccountToken: false
-
 service:
   type: ClusterIP
   port: 80
   targetPort: http
   labels: {}
   annotations: {}
-
 ingress:
   enabled: false
   className: ""
@@ -55,14 +48,12 @@ ingress:
   hosts: []
   # Reference an existing TLS Secret; this chart never creates Secret resources.
   tls: []
-
 autoscaling:
   enabled: false
   minReplicas: 1
   maxReplicas: 1
   targetCPUUtilizationPercentage: 70
   targetMemoryUtilizationPercentage: null
-
 resources:
   requests:
     cpu: 250m
@@ -70,7 +61,6 @@ resources:
   limits:
     cpu: 500m
     memory: 1Gi
-
 # Spring Boot Actuator probes verified in application.properties.
 startupProbe:
   enabled: true
@@ -78,7 +68,6 @@ startupProbe:
   periodSeconds: 2
   timeoutSeconds: 2
   failureThreshold: 30
-
 readinessProbe:
   enabled: true
   path: /actuator/health/readiness
@@ -86,20 +75,17 @@ readinessProbe:
   timeoutSeconds: 2
   failureThreshold: 3
   successThreshold: 1
-
 livenessProbe:
   enabled: true
   path: /actuator/health/liveness
   periodSeconds: 10
   timeoutSeconds: 2
   failureThreshold: 3
-
 strategy:
   type: RollingUpdate
   rollingUpdate:
     maxSurge: 25%
     maxUnavailable: 0
-
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 10001
@@ -107,7 +93,6 @@ podSecurityContext:
   fsGroup: 10001
   seccompProfile:
     type: RuntimeDefault
-
 containerSecurityContext:
   allowPrivilegeEscalation: false
   readOnlyRootFilesystem: true
@@ -117,16 +102,13 @@ containerSecurityContext:
   capabilities:
     drop:
       - ALL
-
 tmp:
   enabled: true
   sizeLimit: 64Mi
-
 commonLabels: {}
 deploymentAnnotations: {}
 podLabels: {}
 podAnnotations: {}
-
 nodeSelector: {}
 tolerations: []
 affinity: {}
