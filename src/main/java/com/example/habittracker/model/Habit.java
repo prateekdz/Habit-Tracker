@@ -1,37 +1,82 @@
 package com.example.habittracker.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * Habit domain object. Kept as a plain in-memory model - no JPA / DB annotations,
- * since this application intentionally has no external database dependency.
- */
+@Entity
+@Table(name = "habits")
 public class Habit {
 
     public enum Frequency {
         DAILY, WEEKLY
     }
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "owner_id", nullable = false, updatable = false, length = 255)
+    @JsonIgnore
+    private String ownerId;
+
+    @Column(nullable = false, length = 100)
     private String name;
+
+    @Column(length = 500)
     private String description;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
     private Frequency frequency = Frequency.DAILY;
+
+    @Column(nullable = false)
     private boolean active = true;
+
+    @Column(name = "created_date", nullable = false)
     private LocalDate createdDate = LocalDate.now();
 
-    // dates (yyyy-MM-dd) on which the habit was marked as completed
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "habit_completions",
+            joinColumns = @JoinColumn(name = "habit_id"),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uk_habit_completions_habit_date",
+                    columnNames = {"habit_id", "completion_date"}))
+    @Column(name = "completion_date", nullable = false)
     private Set<LocalDate> completedDates = new LinkedHashSet<>();
 
+    @Column(name = "current_streak", nullable = false)
     private int currentStreak = 0;
+
+    @Column(name = "longest_streak", nullable = false)
     private int longestStreak = 0;
+
+    @Version
+    @JsonIgnore
+    private long version;
 
     public Habit() {
     }
 
-    public Habit(Long id, String name, String description, Frequency frequency) {
+    public Habit(Long id, String ownerId, String name, String description, Frequency frequency) {
         this.id = id;
+        this.ownerId = ownerId;
         this.name = name;
         this.description = description;
         this.frequency = frequency == null ? Frequency.DAILY : frequency;
@@ -43,6 +88,14 @@ public class Habit {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(String ownerId) {
+        this.ownerId = ownerId;
     }
 
     public String getName() {

@@ -4,6 +4,7 @@ import com.example.habittracker.dto.HabitRequest;
 import com.example.habittracker.dto.HabitStats;
 import com.example.habittracker.model.Habit;
 import com.example.habittracker.repository.HabitRepository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -19,21 +20,25 @@ public class HabitService {
         this.repository = repository;
     }
 
-    public Habit create(HabitRequest request) {
-        Habit habit = new Habit(null, request.getName(), request.getDescription(), request.getFrequency());
+    @Transactional
+    public Habit create(String ownerId, HabitRequest request) {
+        Habit habit = new Habit(null, ownerId, request.getName(), request.getDescription(), request.getFrequency());
         return repository.save(habit);
     }
 
-    public List<Habit> getAll() {
-        return repository.findAll();
+    @Transactional(readOnly = true)
+    public List<Habit> getAll(String ownerId) {
+        return repository.findAllByOwnerIdOrderByIdAsc(ownerId);
     }
 
-    public Habit getById(Long id) {
-        return repository.findById(id).orElseThrow(() -> new HabitNotFoundException(id));
+    @Transactional(readOnly = true)
+    public Habit getById(Long id, String ownerId) {
+        return repository.findByIdAndOwnerId(id, ownerId).orElseThrow(() -> new HabitNotFoundException(id));
     }
 
-    public Habit update(Long id, HabitRequest request) {
-        Habit habit = getById(id);
+    @Transactional
+    public Habit update(Long id, String ownerId, HabitRequest request) {
+        Habit habit = getById(id, ownerId);
         habit.setName(request.getName());
         habit.setDescription(request.getDescription());
         if (request.getFrequency() != null) {
@@ -42,32 +47,31 @@ public class HabitService {
         return repository.save(habit);
     }
 
-    public void delete(Long id) {
-        if (!repository.existsById(id)) {
-            throw new HabitNotFoundException(id);
-        }
-        repository.deleteById(id);
+    @Transactional
+    public void delete(Long id, String ownerId) {
+        Habit habit = getById(id, ownerId);
+        repository.delete(habit);
     }
 
-    public Habit setActive(Long id, boolean active) {
-        Habit habit = getById(id);
+    @Transactional
+    public Habit setActive(Long id, String ownerId, boolean active) {
+        Habit habit = getById(id, ownerId);
         habit.setActive(active);
         return repository.save(habit);
     }
 
-    /**
-     * Marks a habit complete for today (or a given date) and recalculates streaks.
-     */
-    public Habit markComplete(Long id, LocalDate date) {
-        Habit habit = getById(id);
+    @Transactional
+    public Habit markComplete(Long id, String ownerId, LocalDate date) {
+        Habit habit = getById(id, ownerId);
         LocalDate day = date != null ? date : LocalDate.now();
         habit.getCompletedDates().add(day);
         recalculateStreaks(habit);
         return repository.save(habit);
     }
 
-    public Habit unmarkComplete(Long id, LocalDate date) {
-        Habit habit = getById(id);
+    @Transactional
+    public Habit unmarkComplete(Long id, String ownerId, LocalDate date) {
+        Habit habit = getById(id, ownerId);
         LocalDate day = date != null ? date : LocalDate.now();
         habit.getCompletedDates().remove(day);
         recalculateStreaks(habit);
@@ -98,9 +102,9 @@ public class HabitService {
 
         // current streak: consecutive days ending today or yesterday
         int current = 0;
-        LocalDate cursor = sorted.last();
         LocalDate today = LocalDate.now();
-        if (cursor.equals(today) || cursor.equals(today.minusDays(1))) {
+        LocalDate cursor = sorted.floor(today);
+        if (cursor != null && (cursor.equals(today) || cursor.equals(today.minusDays(1)))) {
             current = 1;
             LocalDate walker = cursor;
             while (sorted.contains(walker.minusDays(1))) {
@@ -113,8 +117,9 @@ public class HabitService {
         habit.setLongestStreak(longest);
     }
 
-    public HabitStats getStats(Long id) {
-        Habit habit = getById(id);
+    @Transactional(readOnly = true)
+    public HabitStats getStats(Long id, String ownerId) {
+        Habit habit = getById(id, ownerId);
         LocalDate today = LocalDate.now();
         long completionsLast7 = habit.getCompletedDates().stream()
                 .filter(d -> !d.isBefore(today.minusDays(6)) && !d.isAfter(today))

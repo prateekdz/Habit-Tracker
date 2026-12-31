@@ -11,30 +11,40 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: Maven verify
-        run: ./mvnw -B clean verify
-      - name: Check for SonarQube token
+      - name: Verify Java and Maven
+        run: |
+          java -version
+          mvn -version
+      - name: Maven clean verify
+        run: mvn -B -ntp clean verify
+      - name: Check SonarQube configuration
         id: sonar-token
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
         run: |
-          if [ -n "$SONAR_TOKEN" ]; then
+          if [ -n "$SONAR_TOKEN" ] && [ -n "$SONAR_HOST_URL" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
+          elif [ -z "$SONAR_TOKEN" ] && [ -z "$SONAR_HOST_URL" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "SONAR_TOKEN and SONAR_HOST_URL must either both be configured or both be absent." >&2
+            exit 1
           fi
       - name: SonarQube analysis
         if: ${{ steps.sonar-token.outputs.configured == 'true' }}
         env:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: ./mvnw -B verify sonar:sonar -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.token="$SONAR_TOKEN"
+        run: mvn -B -ntp sonar:sonar -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.token="$SONAR_TOKEN"
       - name: Docker build
+        env:
+          DOCKER_BUILDKIT: '1'
         run: docker build --tag habit-tracker:${{ github.sha }} .

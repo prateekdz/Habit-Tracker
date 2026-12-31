@@ -1,12 +1,5 @@
-.git
-.github
-.mvn
-.idea
-.vscode
-/.env
-/.env.*
-/target
-**/target
-*.log
-.DS_Store
-Thumbs.db
+# The Dockerfile copies only the Maven descriptor and source tree.
+**
+!pom.xml
+!src/
+!src/**

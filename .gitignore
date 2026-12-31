@@ -1,0 +1,13 @@
+/.env
+/.env.*
+!/.env.example
+/target/
+**/target/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+/execution-screenshots/argocd-application-status-unredacted.png
+/execution-screenshots/jenkins-build-25-success.png
+.sonar/
+/rendered-manifests.yaml
